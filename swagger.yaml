@@ -1,0 +1,607 @@
+openapi: 3.0.0
+info:
+  title: Social Media API
+  description: A reusable social media backend API service. Register your app, get an access token, and instantly add social features to any project.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3000
+    description: Local development
+  - url: https://your-railway-url.up.railway.app
+    description: Production
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    App:
+      type: object
+      properties:
+        appId:
+          type: string
+        clientId:
+          type: string
+        clientSecret:
+          type: string
+
+    User:
+      type: object
+      properties:
+        _id:
+          type: string
+        username:
+          type: string
+        displayName:
+          type: string
+        bio:
+          type: string
+        avatarUrl:
+          type: string
+        followerCount:
+          type: integer
+        followingCount:
+          type: integer
+        createdAt:
+          type: string
+
+    Post:
+      type: object
+      properties:
+        _id:
+          type: string
+        authorId:
+          type: string
+        text:
+          type: string
+        mediaUrls:
+          type: array
+          items:
+            type: string
+        likeCount:
+          type: integer
+        commentCount:
+          type: integer
+        createdAt:
+          type: string
+
+    Comment:
+      type: object
+      properties:
+        _id:
+          type: string
+        postId:
+          type: string
+        authorId:
+          type: string
+        text:
+          type: string
+        likeCount:
+          type: integer
+        createdAt:
+          type: string
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+
+security:
+  - BearerAuth: []
+
+paths:
+  /oauth/apps:
+    post:
+      tags:
+        - Auth
+      summary: Register a new app
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - owner
+              properties:
+                name:
+                  type: string
+                  example: My App
+                owner:
+                  type: string
+                  example: John Doe
+      responses:
+        '201':
+          description: App registered successfully
+        '400':
+          description: Validation error
+
+  /oauth/token:
+    post:
+      tags:
+        - Auth
+      summary: Get access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - clientId
+                - clientSecret
+              properties:
+                clientId:
+                  type: string
+                clientSecret:
+                  type: string
+      responses:
+        '200':
+          description: Access token returned
+        '401':
+          description: Invalid credentials
+
+  /users:
+    post:
+      tags:
+        - Users
+      summary: Create a user
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - username
+                - displayName
+              properties:
+                username:
+                  type: string
+                  example: john_doe
+                displayName:
+                  type: string
+                  example: John Doe
+                bio:
+                  type: string
+                  example: Hello I am John
+      responses:
+        '201':
+          description: User created
+
+  /users/{username}:
+    get:
+      tags:
+        - Users
+      summary: Get user profile
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: username
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: User profile
+        '404':
+          description: User not found
+
+  /users/{userId}:
+    patch:
+      tags:
+        - Users
+      summary: Update user profile
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                displayName:
+                  type: string
+                bio:
+                  type: string
+                avatarUrl:
+                  type: string
+      responses:
+        '200':
+          description: User updated
+    delete:
+      tags:
+        - Users
+      summary: Delete a user
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: User deleted
+
+  /users/{userId}/follow:
+    post:
+      tags:
+        - Users
+      summary: Follow a user
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - followerId
+              properties:
+                followerId:
+                  type: string
+      responses:
+        '201':
+          description: Followed successfully
+    delete:
+      tags:
+        - Users
+      summary: Unfollow a user
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - followerId
+              properties:
+                followerId:
+                  type: string
+      responses:
+        '200':
+          description: Unfollowed successfully
+
+  /users/{userId}/followers:
+    get:
+      tags:
+        - Users
+      summary: Get followers list
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of followers
+
+  /users/{userId}/following:
+    get:
+      tags:
+        - Users
+      summary: Get following list
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of following
+
+  /users/{userId}/posts:
+    get:
+      tags:
+        - Posts
+      summary: Get all posts by a user
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of posts
+
+  /users/{userId}/feed:
+    get:
+      tags:
+        - Feed
+      summary: Get feed for a user
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Paginated feed
+
+  /posts:
+    post:
+      tags:
+        - Posts
+      summary: Create a post
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - authorId
+              properties:
+                authorId:
+                  type: string
+                text:
+                  type: string
+                media:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '201':
+          description: Post created
+
+  /posts/{postId}:
+    get:
+      tags:
+        - Posts
+      summary: Get a post
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: postId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Post found
+    delete:
+      tags:
+        - Posts
+      summary: Delete a post
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: postId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Post deleted
+
+  /posts/{postId}/like:
+    post:
+      tags:
+        - Likes
+      summary: Like a post
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: postId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - userId
+              properties:
+                userId:
+                  type: string
+      responses:
+        '201':
+          description: Post liked
+    delete:
+      tags:
+        - Likes
+      summary: Unlike a post
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: postId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - userId
+              properties:
+                userId:
+                  type: string
+      responses:
+        '200':
+          description: Post unliked
+
+  /posts/{postId}/comments:
+    post:
+      tags:
+        - Comments
+      summary: Add a comment
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: postId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - authorId
+                - text
+              properties:
+                authorId:
+                  type: string
+                text:
+                  type: string
+                  example: Great post!
+      responses:
+        '201':
+          description: Comment added
+    get:
+      tags:
+        - Comments
+      summary: Get comments on a post
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: postId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of comments
+
+  /comments/{commentId}:
+    delete:
+      tags:
+        - Comments
+      summary: Delete a comment
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: commentId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Comment deleted
+
+  /comments/{commentId}/like:
+    post:
+      tags:
+        - Likes
+      summary: Like a comment
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: commentId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - userId
+              properties:
+                userId:
+                  type: string
+      responses:
+        '201':
+          description: Comment liked
+    delete:
+      tags:
+        - Likes
+      summary: Unlike a comment
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: commentId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - userId
+              properties:
+                userId:
+                  type: string
+      responses:
+        '200':
+          description: Comment unliked
